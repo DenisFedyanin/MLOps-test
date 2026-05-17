@@ -1,0 +1,79 @@
+# =============================================================================
+# CI - Continuous Integration ("непрерывная интеграция").
+#
+# Что это?
+# --------
+# Это бот GitHub, который автоматически запускает наши проверки
+# при каждом коммите/PR. Не пройдут тесты - PR будет красным
+# и его нельзя слить в main. Так мы гарантируем, что в main
+# всегда живой код.
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Lint, train and test
+    runs-on: ubuntu-latest
+
+    steps:
+      # 1. Скачать код репозитория
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      # 2. Поставить Python
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      # 3. Установить зависимости
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 4. Проверить стиль кода
+      - name: Lint with ruff
+        run: ruff check src tests
+
+      # 5. Подготовить данные
+      - name: Prepare data
+        run: python -m src.data
+
+      # 6. Обучить модель
+      - name: Train model
+        run: python -m src.train
+
+      # 7. Оценить - провалит билд, если accuracy ниже порога
+      - name: Evaluate model
+        run: python -m src.evaluate
+
+      # 8. Запустить юнит-тесты
+      - name: Run tests
+        run: pytest -v
+
+      # 9. Загрузить артефакты (модель + метрики), чтобы их можно было скачать
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-and-metrics
+          path: |
+            models/
+            metrics/
+
+  docker:
+    name: Build Docker image
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker image
+        run: docker build -t iris-mlops:ci .

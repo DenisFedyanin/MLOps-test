@@ -1,0 +1,21 @@
+# =============================================================================
+# docker-compose.yml - удобно запускать контейнер одной командой.
+#
+# Использование:
+#   docker compose up --build      # собрать и запустить
+#   docker compose down            # остановить
+# =============================================================================
+
+services:
+  api:
+    build: .
+    image: iris-mlops:latest
+    container_name: iris-mlops-api
+    ports:
+      - "8000:8000"   # 8000 порт контейнера пробрасываем на 8000 хоста
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

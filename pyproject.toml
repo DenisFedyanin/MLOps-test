@@ -1,0 +1,18 @@
+# =============================================================================
+# Настройки инструментов (pytest, ruff и т.д.).
+# Это стандартный файл проекта на Python (PEP 518).
+# =============================================================================
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers"
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+# E - pycodestyle, F - pyflakes, I - isort, B - bugbear
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["E501"]  # длинные строки — не страшно для учебного проекта
